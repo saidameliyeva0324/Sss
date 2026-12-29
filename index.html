@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code & Web — 103-Guruh (8 Savol + Davomat)</title>
+<style>
+  :root {
+    --bg1: #040d21;
+    --bg2: #0a1f44;
+    --accent: #38bdf8;
+    --accent2: #60a5fa;
+    --card: rgba(7, 22, 54, 0.78);
+    --border: rgba(147, 197, 253, 0.24);
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --err: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body {
+    min-height: 100vh;
+    background: radial-gradient(circle at top, var(--bg2), var(--bg1) 72%);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px;
+    overflow-x: hidden;
+    transition: background 0.55s ease;
+  }
+  body.winter { --bg1: #040d21; --bg2: #0c2754; --accent: #7dd3fc; --accent2: #bae6fd; }
+  body.spring { --bg1: #061c2b; --bg2: #0f4c5c; --accent: #f472b6; --accent2: #86efac; }
+  body.summer { --bg1: #051636; --bg2: #0b3c7a; --accent: #facc15; --accent2: #38bdf8; }
+  body.autumn { --bg1: #13112b; --bg2: #2d1b4e; --accent: #fb923c; --accent2: #facc15; }
+
+  #bgCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 0;
+  }
+
+  .container {
+    position: relative; z-index: 2;
+    width: 100%; max-width: 560px;
+    background: var(--card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55);
+    margin-top: 6px;
+  }
+
+  #fxCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 10;
+  }
+
+  .head-row {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+    margin-bottom: 10px;
+  }
+  header h1 {
+    font-size: 1.32rem;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; color: transparent;
+  }
+  header p { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
+
+  .sound-btn {
+    padding: 7px 11px; border-radius: 12px; border: 1px solid var(--border);
+    background: rgba(15, 39, 84, 0.7); color: var(--text);
+    font-size: 1.1rem; cursor: pointer; flex-shrink: 0;
+  }
+
+  .seasons {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px;
+    margin-bottom: 10px;
+  }
+  .season-card {
+    padding: 8px 4px; border-radius: 14px; border: 1px solid var(--border);
+    background: rgba(4, 13, 33, 0.65); color: var(--text);
+    font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    transition: transform 0.14s ease, background 0.25s ease, border-color 0.25s ease;
+  }
+  .season-card span.ico { font-size: 1.15rem; }
+  .season-card.active {
+    background: rgba(56, 189, 248, 0.24);
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(56, 189, 248, 0.25);
+  }
+
+  .season-scene {
+    text-align: center;
+    font-size: 1.35rem;
+    letter-spacing: 6px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: rgba(4, 13, 33, 0.5);
+    border: 1px dashed rgba(186, 230, 253, 0.22);
+    margin-bottom: 12px;
+  }
+
+  .tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    margin-bottom: 14px;
+  }
+  .tabs button {
+    padding: 10px; border-radius: 12px; border: 1px solid var(--border);
+    background: rgba(4, 13, 33, 0.55); color: var(--text);
+    font-weight: 600; font-size: 0.9rem; cursor: pointer;
+  }
+  .tabs button.active {
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color: #040d21; border-color: transparent;
+  }
+
+  input[type="text"], input[type="password"], input[type="date"], textarea {
+    width: 100%; padding: 11px 13px; border-radius: 12px;
+    border: 1px solid var(--border); background: rgba(4, 13, 33, 0.72);
+    color: var(--text); font-size: 0.95rem; margin-bottom: 10px; outline: none;
+  }
+  textarea { min-height: 110px; font-size: 0.85rem; resize: vertical; }
+
+  .btn {
+    width: 100%; padding: 11px; border: none; border-radius: 12px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color: #040d21; font-weight: 700; font-size: 0.96rem;
+    cursor: pointer; transition: transform 0.12s ease;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-sec {
+    background: rgba(255,255,255,0.1); color: var(--text);
+    border: 1px solid var(--border); margin-top: 8px;
+  }
+  .btn-danger { background: var(--err); color: #fff; margin-top: 8px; }
+  .btn-sm { padding: 6px 10px; font-size: 0.8rem; width: auto; }
+
+  .hidden { display: none !important; }
+  .top-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.88rem; color: var(--muted); margin-bottom: 12px;
+  }
+  .timer {
+    padding: 4px 10px; border-radius: 99px;
+    background: rgba(4, 13, 33, 0.75); color: var(--accent); font-weight: 700;
+  }
+  .timer.low { color: #fff; background: var(--err); }
+  .q-text { font-size: 1.05rem; font-weight: 600; margin-bottom: 12px; line-height: 1.4; }
+  .options { display: flex; flex-direction: column; gap: 9px; }
+  .opt {
+    padding: 11px 13px; border-radius: 12px; text-align: left;
+    border: 1px solid var(--border); background: rgba(4, 13, 33, 0.55);
+    color: var(--text); font-size: 0.94rem; cursor: pointer;
+  }
+  .opt.correct { background: rgba(34,197,94,0.3); border-color: var(--ok); }
+  .opt.wrong { background: rgba(239,68,68,0.3); border-color: var(--err); }
+
+  .result-score { font-size: 2.1rem; font-weight: 800; text-align: center; color: var(--accent); margin: 10px 0; }
+  .stats-row {
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+    font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;
+    background: rgba(4, 13, 33, 0.65); padding: 8px 10px; border-radius: 10px;
+  }
+  .table-wrap { max-height: 290px; overflow-y: auto; margin: 10px 0; border-radius: 10px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th, td { padding: 7px 6px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: rgba(4, 13, 33, 0.9); position: sticky; top: 0; z-index: 2; }
+
+  .att-btns { display: flex; gap: 4px; }
+  .att-b {
+    padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.08); color: var(--text);
+    font-size: 0.78rem; font-weight: 700; cursor: pointer;
+  }
+  .att-b.p.active { background: var(--ok); color: #052e16; border-color: var(--ok); }
+  .att-b.a.active { background: var(--err); color: #fff; border-color: var(--err); }
+  .att-b.e.active { background: var(--warn); color: #451a03; border-color: var(--warn); }
+
+  .admin-link {
+    margin-top: 12px; text-align: center; font-size: 0.8rem;
+    color: var(--muted); cursor: pointer; text-decoration: underline;
+  }
+  .quick-actions { display: flex; gap: 8px; margin-bottom: 8px; }
+  .section-title { font-size: 0.92rem; font-weight: 700; margin: 12px 0 6px; color: var(--accent); }
+</style>
+</head>
+<body class="winter">
+<canvas id="bgCanvas"></canvas>
+<canvas id="fxCanvas"></canvas>
+
+<div class="container">
+  <div class="head-row">
+    <header>
+      <h1>Code & Web • 103-Guruh</h1>
+      <p>8 ta aralash savol, ovoz va davomat jurnali</p>
+    </header>
+    <button class="sound-btn" id="soundToggle" onclick="toggleSound()" title="Ovozni yoqish/o‘chirish">🔊</button>
+  </div>
+
+  <div class="seasons">
+    <button class="season-card active" id="s-winter" onclick="setSeason('winter')"><span class="ico">❄️</span>Qish</button>
+    <button class="season-card" id="s-spring" onclick="setSeason('spring')"><span class="ico">🌸</span>Bahor</button>
+    <button class="season-card" id="s-summer" onclick="setSeason('summer')"><span class="ico">☀️</span>Yoz</button>
+    <button class="season-card" id="s-autumn" onclick="setSeason('autumn')"><span class="ico">🍂</span>Kuz</button>
+  </div>
+
+  <div class="season-scene" id="seasonScene">🎅🏻 🎄 ⛄ 🎁</div>
+
+  <div class="tabs" id="mainTabs">
+    <button id="tab-quiz" class="active" onclick="switchTab('quiz')">🎯 Viktorina (8)</button>
+    <button id="tab-att" onclick="switchTab('att')">📋 Davomat</button>
+  </div>
+
+  <!-- START QUIZ -->
+  <div id="view-start">
+    <input type="text" id="studentName" placeholder="Ism va familiyangizni kiriting...">
+    <button class="btn" onclick="startQuiz()">Testni boshlash (8 ta aralash savol)</button>
+    <div class="admin-link" onclick="openAdminLogin()">🔒 Admin panel (PIN)</div>
+  </div>
+
+  <!-- QUIZ PLAY -->
+  <div id="view-quiz" class="hidden">
+    <div class="top-bar">
+      <span id="qCounter">1 / 8</span>
+      <span class="timer" id="timer">20s</span>
+    </div>
+    <div class="q-text" id="qText"></div>
+    <div class="options" id="options"></div>
+  </div>
+
+  <!-- QUIZ RESULT -->
+  <div id="view-result" class="hidden">
+    <h2 style="text-align:center;">Natija 🎉</h2>
+    <div class="result-score" id="finalScore">0 / 8</div>
+    <p id="resultMsg" style="text-align:center; color:var(--muted); margin-bottom:14px;"></p>
+    <button class="btn" onclick="goHome()">Bosh sahifaga qaytish</button>
+  </div>
+
+  <!-- ATTENDANCE -->
+  <div id="view-att" class="hidden">
+    <input type="date" id="attDate" onchange="renderAttendance()">
+    <div class="quick-actions">
+      <button class="btn btn-sec btn-sm" style="margin-top:0;flex:1;" onclick="markAll('P')">✅ Barchasi keldi</button>
+      <button class="btn btn-sec btn-sm" style="margin-top:0;flex:1;" onclick="markAll('')">🧹 Tozalash</button>
+    </div>
+    <div class="stats-row" id="attStats"></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>O‘quvchi</th><th>Holat</th></tr></thead>
+        <tbody id="attBody"></tbody>
+      </table>
+    </div>
+    <div class="admin-link" onclick="openAdminLogin()">🔒 Admin panel (Eksport / Ro‘yxatni tahrirlash)</div>
+  </div>
+
+  <!-- ADMIN LOGIN -->
+  <div id="view-admin-login" class="hidden">
+    <h3 style="margin-bottom:10px; text-align:center;">Admin kirish</h3>
+    <input type="password" id="pinInput" placeholder="PIN kodni kiriting">
+    <button class="btn" onclick="checkPin()">Kirish</button>
+    <button class="btn btn-sec" onclick="goHome()">Bekor qilish</button>
+  </div>
+
+  <!-- ADMIN PANEL -->
+  <div id="view-admin" class="hidden">
+    <h3 style="text-align:center; margin-bottom:6px;">📊 Admin Panel</h3>
+
+    <div class="section-title">1. Viktorina natijalari</div>
+    <p id="adminStats" style="font-size:0.82rem; color:var(--muted);"></p>
+    <div class="table-wrap" style="max-height:150px;">
+      <table>
+        <thead><tr><th>Ism</th><th>Ball</th><th>Sana</th></tr></thead>
+        <tbody id="resultsBody"></tbody>
+      </table>
+    </div>
+    <button class="btn" onclick="exportQuizCSV()">📥 Viktorina CSV (Excel)</button>
+
+    <div class="section-title">2. Davomat va o‘quvchilar ro‘yxati</div>
+    <button class="btn btn-sec" onclick="exportAttendanceCSV()">📥 Davomat CSV (Excel)</button>
+    <p style="font-size:0.78rem; color:var(--muted); margin:8px 0 4px;">Har qatorga bitta o‘quvchi ismini yozing:</p>
+    <textarea id="studentsEditor"></textarea>
+    <button class="btn btn-sec" onclick="saveStudentsList()">💾 Ro‘yxatni saqlash</button>
+
+    <button class="btn btn-danger" onclick="clearAllHistory()">🗑️ Barcha tarixni tozalash</button>
+    <button class="btn btn-sec" onclick="goHome()">Chiqish</button>
+  </div>
+</div>
+
+<script>
+const ADMIN_PIN = "0324";
+const QUIZ_KEY = "codeweb_103_quiz_results_v3";
+const STUDENTS_KEY = "codeweb_103_students_v3";
+const ATT_KEY = "codeweb_103_attendance_v3";
+const QUIZ_PER_SESSION = 8;
+
+const DEFAULT_STUDENTS = [
+  "Egamberdiyev Eldor Komilovich",
+  "Ergashev Asilbek Shavkatovich",
+  "Ergashev Javohir Axmad o'g'li",
+  "Eshpo'latova Charos Yoqubovna",
+  "Habibullayeva Kamola Jo'rayevna",
+  "Jumanazarov Islomiddin Jo'rabekovich",
+  "Meliyeva Saida Nurmuhammad",
+  "Nomozova Ziyoda Toshpo'lat qizi",
+  "Nurallyev Shag'zod Muzaffarovich",
+  "Qahharov Elshod To'rayevich",
+  "Xidirov Sardorbek Shuhrat o'g'li",
+  "Xoliqjonov Azamat Ikromjon o'g'li",
+  "Xoliqov Behruz Abdunabiyevich",
+  "Xolmamatov Aziz Azamatovich",
+  "Xolmurotov Akbar Ilhomovich",
+  "Xurramov Javohir Kenjayevich",
+  "Xursanov Diyorbek Bahramovich",
+  "Xamrayev Nurullo",
+  "Xidirov Murodullo Toshmatovich",
+  "Xolmirzayeva Farangiz O'rol qizi",
+  "Zafarov Arslon Jo'rayevich",
+  "O'rolov Muhsinbek Sherali o'g'li",
+  "O'rmonov Samir Uyg'unovich",
+  "O'rolov Javohir Tangirovich",
+  "Yunusov Bunyod Bekzodovich",
+  "Shoimov Asror Nuriddin o'g'li",
+  "Toshtemirov Bobur",
+  "Mamasobirov Elyor"
+];
+
+const QUESTION_BANK = [
+  { q: "IPv4 manzil nechta bitdan iborat?", a: ["32 bit", "64 bit", "128 bit", "16 bit"], c: 0 },
+  { q: "IPv6 manzil nechta bitdan iborat?", a: ["128 bit", "32 bit", "64 bit", "256 bit"], c: 0 },
+  { q: "HTMLda eng katta sarlavha tegi qaysi?", a: ["<h1>", "<h6>", "<head>", "<title>"], c: 0 },
+  { q: "OSI modelida nechta qatlam mavjud?", a: ["7", "5", "6", "8"], c: 0 },
+  { q: "CSSda ichki bo‘shliqni qaysi xossa boshqaradi?", a: ["padding", "margin", "border", "z-index"], c: 0 },
+  { q: "CSSda tashqi bo‘shliqni qaysi xossa boshqaradi?", a: ["margin", "padding", "gap", "float"], c: 0 },
+  { q: "JavaScriptda doimiy o‘zgaruvchi qanday e'lon qilinadi?", a: ["const", "varia", "def", "int"], c: 0 },
+  { q: "Ma'lumotni brauzerda doimiy saqlash obyekti qaysi?", a: ["localStorage", "console", "history", "navigator"], c: 0 },
+  { q: "Lokal tarmoq (LAN) qurilmalarini ulovchi qurilma?", a: ["Switch", "Scanner", "Plotter", "UPS"], c: 0 },
+  { q: "Domen nomini IP manzilga o‘giruvchi tizim?", a: ["DNS", "FTP", "SMTP", "SSH"], c: 0 },
+  { q: "HTTPning shifrlangan versiyasi qaysi?", a: ["HTTPS", "ARP", "ICMP", "TELNET"], c: 0 },
+  { q: "Standart HTTP porti nechchi?", a: ["80", "21", "22", "443"], c: 0 },
+  { q: "Standart HTTPS porti nechchi?", a: ["443", "80", "25", "53"], c: 0 },
+  { q: "MAC manzil odatda nechta baytdan iborat?", a: ["6 bayt", "2 bayt", "4 bayt", "8 bayt"], c: 0 },
+  { q: "1 bayt nechta bitga teng?", a: ["8 bit", "4 bit", "16 bit", "32 bit"], c: 0 },
+  { q: "1 Kilobayt (KB) ikkilik tizimda nechta bayt?", a: ["1024 bayt", "1000 bayt", "512 bayt", "2048 bayt"], c: 0 },
+  { q: "HTMLda giperhavola qaysi teg bilan yoziladi?", a: ["<a>", "<link>", "<href>", "<url>"], c: 0 },
+  { q: "HTMLda rasm qo‘yish tegi qaysi?", a: ["<img>", "<pic>", "<src>", "<media>"], c: 0 },
+  { q: "CSSda ID bo‘yicha tanlash belgisi qaysi?", a: ["#", ".", "*", "&"], c: 0 },
+  { q: "CSSda CLASS bo‘yicha tanlash belgisi qaysi?", a: [".", "#", "@", "$"], c: 0 },
+  { q: "Router qaysi tarmoqlarni bog‘laydi?", a: ["Turli tarmoqlarni", "Faqat RAMni", "Faqat monitorni", "Faqat USBni"], c: 0 },
+  { q: "DHCP vazifasi nima?", a: ["IPni avtomatik berish", "Rasm siqish", "Virus o‘chirish", "Kod kompilyatsiya"], c: 0 },
+  { q: "Ping buyrug‘i nimani tekshiradi?", a: ["Ulanish va kechikishni", "Disk hajmini", "Batareya sog‘lig‘ini", "Shrift turini"], c: 0 },
+  { q: "SQL nima uchun ishlatiladi?", a: ["Ma'lumotlar bazasi bilan ishlash", "Video montaj", "3D modellashtirish", "Audio yozish"], c: 0 },
+  { q: "JSON formati qanday ma'lumot almashish uchun?", a: ["Yengil matnli", "Faqat rasm", "Faqat video", "Binar APK"], c: 0 },
+  { q: "Git nima?", a: ["Versiyalarni boshqarish tizimi", "Brauzer", "Antivirus", "Matn muharriri"], c: 0 },
+  { q: "255.255.255.0 nima?", a: ["Subnet maska", "MAC manzil", "Parol xeshi", "Port raqami"], c: 0 },
+  { q: "SSH standarti qaysi portda ishlaydi?", a: ["22", "80", "110", "3306"], c: 0 },
+  { q: "FTP nima uchun qo‘llaniladi?", a: ["Fayl uzatish uchun", "Ekran yorqinligi", "Sichqoncha tezligi", "Printer ulash"], c: 0 },
+  { q: "RAM xotira qanday xotira turi?", a: ["Tezkor va vaqtinchalik", "Doimiy optik", "Faqat o‘qiladigan ROM", "Tashqi SSD"], c: 0 },
+  { q: "CPUning asosiy vazifasi nima?", a: ["Buyruqlarni bajarish", "Rasm chizish", "Tok saqlash", "Tarmoq kabellarini o‘rash"], c: 0 },
+  { q: "SSD HDDdan nimasi bilan farq qiladi?", a: ["Harakatlanuvchi qismi yo‘q", "Magnit diskli", "Faqat disketali", "Sezilarli shovqinli"], c: 0 },
+  { q: "Phishing nima?", a: ["Aldov orqali ma'lumot olish", "Kabel ulash", "Kesh tozalash", "Monitor sozlash"], c: 0 },
+  { q: "2FA nima?", a: ["Ikki faktorli autentifikatsiya", "Ikki monitor rejimi", "Ikki yadroli GPU", "Ikki kabelli LAN"], c: 0 },
+  { q: "Firewall vazifasi nima?", a: ["Tarmoq trafikini filtrlash", "Klaviatura tozalash", "Audio kuchaytirish", "PDF yaratish"], c: 0 },
+  { q: "Wi-Fi 802.11 standarti qaysi sohaga oid?", a: ["Simsiz tarmoq", "Optik tolali payvand", "BIOS batareya", "Lazer bosma"], c: 0 },
+  { q: "RJ-45 konnektori nechta kontaktli?", a: ["8 kontaktli", "2 kontaktli", "4 kontaktli", "15 kontaktli"], c: 0 },
+  { q: "Twisted pair kabellarida nechta juft bor?", a: ["4 juft (8 sim)", "1 juft", "2 juft", "10 juft"], c: 0 },
+  { q: "API nima?", a: ["Dasturlar o‘zaro aloqa interfeysi", "Qattiq disk turi", "Klaviatura sxemasi", "Sovutkich"], c: 0 },
+  { q: "404 HTTP kodi nimani bildiradi?", a: ["Sahifa topilmadi", "Muvaffaqiyat", "Server xatosi", "Ruxsat berildi"], c: 0 },
+  { q: "200 HTTP kodi nimani bildiradi?", a: ["So‘rov muvaffaqiyatli", "Topilmadi", "Taqiqlangan", "Yo‘naltirilgan"], c: 0 },
+  { q: "SVG formati qanday grafika?", a: ["Vektorli grafika", "Faqat foto", "Audio fayl", "Arxiv"], c: 0 },
+  { q: "Flexbox CSSda nima uchun ishlatiladi?", a: ["Elementlarni moslashuvchan joylashtirish", "Ma'lumot shifrlash", "DNS sozlash", "APK imzolash"], c: 0 },
+  { q: "z-index CSSda nimani belgilaydi?", a: ["Qatlamlar tartibini", "Shrift o‘lchamini", "Rasm sifatini", "Internet tezligini"], c: 0 },
+  { q: "APK fayl kengaytmasi qaysi OTga tegishli?", a: ["Android", "iOS", "macOS", "Linux kernel"], c: 0 },
+  { q: "Ikki sanoq tizimida 10 soni qanday yoziladi?", a: ["1010", "1100", "1001", "0111"], c: 0 },
+  { q: "O‘n oltilik sanoq tizimida 'F' belgisi nechiga teng?", a: ["15", "10", "12", "16"], c: 0 },
+  { q: "Loopback IP manzili qaysi?", a: ["127.0.0.1", "192.168.1.1", "8.8.8.8", "0.0.0.0"], c: 0 },
+  { q: "VPNning asosiy foydasi nima?", a: ["Shifrlangan tunnel yaratish", "RAMni oshirish", "Ekran pikseli", "USB tezligi"], c: 0 },
+  { q: "Backup nima?", a: ["Ma'lumotlarning zaxira nusxasi", "Klaviatura drayveri", "Brauzer tarixi", "Kesh xato"], c: 0 }
+];
+
+/* ===== Web Audio API ===== */
+let soundOn = true, audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+}
+function playTone(freq, duration = 0.12, type = "sine", vol = 0.15, delay = 0) {
+  if (!soundOn) return;
+  ensureAudio();
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime + delay;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(now); osc.stop(now + duration);
+}
+function sfxClick()   { playTone(520, 0.06, "sine", 0.08); }
+function sfxCorrect() { playTone(523.25, 0.12, "triangle", 0.16, 0); playTone(659.25, 0.12, "triangle", 0.16, 0.09); playTone(783.99, 0.22, "triangle", 0.18, 0.18); }
+function sfxWrong()   { playTone(220, 0.18, "sawtooth", 0.12, 0); playTone(165, 0.25, "sawtooth", 0.12, 0.14); }
+function sfxTick()    { playTone(880, 0.05, "square", 0.05); }
+function sfxBoom()    { playTone(140, 0.22, "sawtooth", 0.18, 0); playTone(523.25, 0.14, "triangle", 0.18, 0.08); playTone(783.99, 0.16, "triangle", 0.18, 0.18); playTone(1046.5, 0.35, "triangle", 0.22, 0.28); }
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById("soundToggle").textContent = soundOn ? "🔊" : "🔇";
+  if (soundOn) sfxClick();
+}
+
+/* ===== Navigation ===== */
+let activeTab = "quiz";
+function showView(id) {
+  ["view-start","view-quiz","view-result","view-att","view-admin-login","view-admin"].forEach(v => {
+    document.getElementById(v).classList.toggle("hidden", v !== id);
+  });
+  document.getElementById("mainTabs").classList.toggle("hidden", ["view-quiz","view-admin-login","view-admin"].includes(id));
+}
+function switchTab(tab) {
+  sfxClick();
+  activeTab = tab;
+  document.getElementById("tab-quiz").classList.toggle("active", tab === "quiz");
+  document.getElementById("tab-att").classList.toggle("active", tab === "att");
+  if (tab === "quiz") showView("view-start");
+  else { showView("view-att"); renderAttendance(); }
+}
+function goHome() { sfxClick(); clearInterval(timerId); switchTab(activeTab); }
+
+/* ===== Fisher-Yates Shuffle ===== */
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/* ===== Quiz Logic ===== */
+let questions = [], idx = 0, score = 0, timerId = null, timeLeft = 20, currentStudent = "";
+
+function startQuiz() {
+  ensureAudio();
+  const name = document.getElementById("studentName").value.trim();
+  if (!name) { sfxWrong(); alert("Iltimos, ism va familiyangizni kiriting!"); return; }
+  sfxClick();
+  currentStudent = name;
+  const picked = shuffle(QUESTION_BANK).slice(0, QUIZ_PER_SESSION);
+  questions = picked.map(item => {
+    const pairs = item.a.map((txt, i) => ({ txt, ok: i === item.c }));
+    const mixed = shuffle(pairs);
+    return { q: item.q, a: mixed.map(p => p.txt), c: mixed.findIndex(p => p.ok) };
+  });
+  idx = 0; score = 0;
+  showView("view-quiz");
+  renderQuestion();
+}
+
+function renderQuestion() {
+  if (idx >= questions.length) { finishQuiz(); return; }
+  const q = questions[idx];
+  document.getElementById("qCounter").textContent = `${idx + 1} / ${questions.length}`;
+  document.getElementById("qText").textContent = q.q;
+  const optBox = document.getElementById("options");
+  optBox.innerHTML = "";
+  q.a.forEach((text, i) => {
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.textContent = text;
+    b.onclick = () => selectAnswer(i, b);
+    optBox.appendChild(b);
+  });
+  timeLeft = 20;
+  const timerEl = document.getElementById("timer");
+  timerEl.classList.remove("low");
+  timerEl.textContent = `${timeLeft}s`;
+  clearInterval(timerId);
+  timerId = setInterval(() => {
+    timeLeft--;
+    timerEl.textContent = `${timeLeft}s`;
+    if (timeLeft <= 5 && timeLeft > 0) { timerEl.classList.add("low"); sfxTick(); }
+    if (timeLeft <= 0) { clearInterval(timerId); sfxWrong(); idx++; renderQuestion(); }
+  }, 1000);
+}
+
+function selectAnswer(choice, btn) {
+  clearInterval(timerId);
+  const q = questions[idx];
+  const buttons = document.querySelectorAll(".opt");
+  buttons.forEach(b => b.disabled = true);
+  if (choice === q.c) {
+    score++; btn.classList.add("correct"); sfxCorrect(); launchFirecracker(45);
+  } else {
+    btn.classList.add("wrong"); buttons[q.c].classList.add("correct"); sfxWrong();
+  }
+  setTimeout(() => { idx++; renderQuestion(); }, 950);
+}
+
+function finishQuiz() {
+  showView("view-result");
+  document.getElementById("finalScore").textContent = `${score} / ${questions.length}`;
+  const pct = Math.round((score / questions.length) * 100);
+  document.getElementById("resultMsg").textContent = `${currentStudent}, siz ${pct}% to‘g‘ri javob berdingiz!`;
+  if (pct >= 50) { sfxBoom(); launchFirecracker(150); } else sfxWrong();
+  const list = getResults();
+  list.unshift({ name: currentStudent, score: `${score}/${questions.length}`, pct, date: new Date().toLocaleString() });
+  localStorage.setItem(QUIZ_KEY, JSON.stringify(list));
+}
+function getResults() { try { return JSON.parse(localStorage.getItem(QUIZ_KEY)) || []; } catch { return []; } }
+
+/* ===== Attendance ===== */
+function getStudents() {
+  try { const s = JSON.parse(localStorage.getItem(STUDENTS_KEY)); if (Array.isArray(s) && s.length) return s; } catch {}
+  return [...DEFAULT_STUDENTS];
+}
+function getAttData() { try { return JSON.parse(localStorage.getItem(ATT_KEY)) || {}; } catch { return {}; } }
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+document.getElementById("attDate").value = todayStr();
+
+function setStatus(i, st) {
+  sfxClick();
+  const d = document.getElementById("attDate").value || todayStr();
+  const data = getAttData();
+  if (!data[d]) data[d] = {};
+  data[d][i] = data[d][i] === st ? "" : st;
+  localStorage.setItem(ATT_KEY, JSON.stringify(data));
+  renderAttendance();
+}
+function markAll(st) {
+  sfxClick();
+  const d = document.getElementById("attDate").value || todayStr();
+  const data = getAttData();
+  data[d] = {};
+  if (st) getStudents().forEach((_, i) => data[d][i] = st);
+  localStorage.setItem(ATT_KEY, JSON.stringify(data));
+  renderAttendance();
+}
+function renderAttendance() {
+  const d = document.getElementById("attDate").value || todayStr();
+  const students = getStudents();
+  const day = getAttData()[d] || {};
+  const tbody = document.getElementById("attBody");
+  tbody.innerHTML = "";
+  let p = 0, a = 0, e = 0;
+  students.forEach((name, i) => {
+    const st = day[i] || "";
+    if (st === "P") p++; else if (st === "A") a++; else if (st === "E") e++;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${i + 1}</td><td>${name}</td><td><div class="att-btns">
+      <button class="att-b p ${st==='P'?'active':''}" onclick="setStatus(${i},'P')">K</button>
+      <button class="att-b a ${st==='A'?'active':''}" onclick="setStatus(${i},'A')">Y</button>
+      <button class="att-b e ${st==='E'?'active':''}" onclick="setStatus(${i},'E')">S</button>
+    </div></td>`;
+    tbody.appendChild(tr);
+  });
+  const pct = students.length ? Math.round((p / students.length) * 100) : 0;
+  document.getElementById("attStats").innerHTML =
+    `<span>✅ Keldi: <b>${p}</b></span><span>❌ Kelmadi: <b>${a}</b></span><span>🟡 Sababli: <b>${e}</b></span><span>📊 <b>${pct}%</b></span>`;
+}
+
+/* ===== Admin ===== */
+function openAdminLogin() { sfxClick(); document.getElementById("pinInput").value = ""; showView("view-admin-login"); }
+function checkPin() {
+  if (document.getElementById("pinInput").value === ADMIN_PIN) { sfxCorrect(); renderAdmin(); showView("view-admin"); }
+  else { sfxWrong(); alert("Noto‘g‘ri PIN kod!"); }
+}
+function renderAdmin() {
+  const list = getResults();
+  const tbody = document.getElementById("resultsBody");
+  tbody.innerHTML = "";
+  const avg = list.length ? Math.round(list.reduce((s, r) => s + r.pct, 0) / list.length) : 0;
+  document.getElementById("adminStats").textContent = `Jami: ${list.length} ta • O‘rtacha: ${avg}%`;
+  list.forEach(r => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${r.name}</td><td>${r.score} (${r.pct}%)</td><td>${r.date}</td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById("studentsEditor").value = getStudents().join("\n");
+}
+function saveStudentsList() {
+  const lines = document.getElementById("studentsEditor").value.split("\n").map(s => s.trim()).filter(Boolean);
+  if (!lines.length) { alert("Ro‘yxat bo‘sh bo‘lmasin!"); return; }
+  localStorage.setItem(STUDENTS_KEY, JSON.stringify(lines));
+  sfxCorrect(); alert(`${lines.length} ta o‘quvchi saqlandi!`);
+}
+function downloadCSV(csv, filename) {
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+function exportQuizCSV() {
+  sfxClick(); const list = getResults();
+  if (!list.length) { alert("Natija yo‘q."); return; }
+  let csv = "Ism,Ball,Foiz,Sana\n";
+  list.forEach(r => { csv += `"${r.name}","${r.score}",${r.pct}%,"${r.date}"\n`; });
+  downloadCSV(csv, "103_guruh_viktorina.csv");
+}
+function exportAttendanceCSV() {
+  sfxClick(); const students = getStudents(), data = getAttData(), dates = Object.keys(data).sort();
+  if (!dates.length) { alert("Davomat yo‘q."); return; }
+  let csv = `#,Ism,${dates.join(",")}\n`;
+  students.forEach((name, i) => {
+    const row = dates.map(d => { const s = (data[d] || {})[i] || ""; return s === "P" ? "Keldi" : s === "A" ? "Kelmadi" : s === "E" ? "Sababli" : ""; });
+    csv += `${i + 1},"${name}",${row.join(",")}\n`;
+  });
+  downloadCSV(csv, "103_guruh_davomat.csv");
+}
+function clearAllHistory() {
+  if (confirm("Barcha tarixni o‘chirmoqchimisiz?")) {
+    sfxClick(); localStorage.removeItem(QUIZ_KEY); localStorage.removeItem(ATT_KEY); renderAdmin();
+  }
+}
+
+/* ===== 4 Fasl (Orqa fon) + Paqildoq (Old fon) ===== */
+const bgCanvas = document.getElementById("bgCanvas");
+const bgCtx = bgCanvas.getContext("2d");
+const fxCanvas = document.getElementById("fxCanvas");
+const fxCtx = fxCanvas.getContext("2d");
+
+let W, H, bgItems = [], fireworks = [], currentSeason = "winter";
+const SEASON_SCENES = {
+  winter: "🎅🏻 🎄 ⛄ 🎁",
+  spring: "🌷 🦋 🌱 🌼",
+  summer: "☀️ 🏖️ 🌴 🍉",
+  autumn: "🍁 🍄 🌰 🦉"
+};
+
+function resize() {
+  W = bgCanvas.width = fxCanvas.width = window.innerWidth;
+  H = bgCanvas.height = fxCanvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resize);
+resize();
+
+function setSeason(s) {
+  sfxClick();
+  currentSeason = s;
+  document.body.className = s;
+  document.querySelectorAll(".season-card").forEach(b => b.classList.remove("active"));
+  document.getElementById("s-" + s).classList.add("active");
+  document.getElementById("seasonScene").textContent = SEASON_SCENES[s];
+  initBgItems();
+  launchFirecracker(40);
+}
+
+function initBgItems() {
+  const glyphs = {
+    winter: ["❄️", "❅", "✦"],
+    spring: ["🌸", "❀", "🍃"],
+    summer: ["✨", "☀️", "🫧"],
+    autumn: ["🍂", "🍁", "🌾"]
+  }[currentSeason];
+
+  bgItems = Array.from({ length: 36 }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    size: Math.random() * 12 + 10,
+    vx: (Math.random() - 0.5) * 0.9,
+    vy: Math.random() * 1.3 + 0.6,
+    glyph: glyphs[Math.floor(Math.random() * glyphs.length)],
+    rot: Math.random() * Math.PI * 2,
+    vr: (Math.random() - 0.5) * 0.03
+  }));
+}
+
+function launchFirecracker(count) {
+  const colors = ["#38bdf8", "#facc15", "#f472b6", "#22c55e", "#fb923c", "#ef4444", "#ffffff"];
+  const centers = [
+    { x: W * 0.25, y: H * 0.28 },
+    { x: W * 0.5,  y: H * 0.22 },
+    { x: W * 0.75, y: H * 0.30 }
+  ];
+  for (let i = 0; i < count; i++) {
+    const c = centers[i % centers.length];
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 9 + 3;
+    fireworks.push({
+      x: c.x, y: c.y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 2,
+      size: Math.random() * 6 + 4,
+      color: colors[i % colors.length],
+      life: 75 + Math.random() * 25
+    });
+  }
+}
+
+function animate() {
+  bgCtx.clearRect(0, 0, W, H);
+  bgItems.forEach(p => {
+    p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+    if (p.y > H + 20) { p.y = -20; p.x = Math.random() * W; }
+    if (p.x > W + 20) p.x = -20; if (p.x < -20) p.x = W + 20;
+    bgCtx.save();
+    bgCtx.globalAlpha = 0.78;
+    bgCtx.translate(p.x, p.y);
+    bgCtx.rotate(p.rot);
+    bgCtx.font = `${p.size}px system-ui`;
+    bgCtx.textAlign = "center";
+    bgCtx.textBaseline = "middle";
+    bgCtx.fillText(p.glyph, 0, 0);
+    bgCtx.restore();
+  });
+
+  fxCtx.clearRect(0, 0, W, H);
+  fireworks = fireworks.filter(f => f.life > 0);
+  fireworks.forEach(f => {
+    f.x += f.vx; f.y += f.vy;
+    f.vy += 0.22; f.vx *= 0.985;
+    f.life--;
+    fxCtx.save();
+    fxCtx.globalAlpha = Math.max(0, f.life / 85);
+    fxCtx.fillStyle = f.color;
+    fxCtx.beginPath();
+    fxCtx.arc(f.x, f.y, f.size * 0.55, 0, Math.PI * 2);
+    fxCtx.fill();
+    fxCtx.restore();
+  });
+
+  requestAnimationFrame(animate);
+}
+initBgItems();
+animate();
+</script>
+</body>
+</html>
